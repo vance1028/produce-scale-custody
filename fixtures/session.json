@@ -69,7 +69,7 @@
     },
     "observations": {
       "twoTotesGrossKg": 22,
-      "receivingGrossKg": 21.8,
+      "receivingGrossKg": 21.1,
       "fieldSplitGrossKg": [
         12.1,
         9.9
@@ -77,7 +77,15 @@
       "singleTareFieldKg": [
         1.45,
         1.55
+      ],
+      "arrivedTareCombinedKg": [
+        2.98,
+        3.08
       ]
+    },
+    "tarePlans": {
+      "field": "两只筐分别称，在 activeLoads 标记仍可信时可以分筐引用",
+      "receiving": "两个空筐同放便携秤，一次测共同皮重，没有每筐观测"
     }
   },
   "events": [
@@ -187,13 +195,31 @@
           "r1",
           "r2"
         ],
-        "value": 21.8,
+        "value": 21.1,
         "unit": "kg",
         "samples": [
-          21.77,
-          21.81,
-          21.8
+          21.07,
+          21.11,
+          21.1
         ]
+      }
+    },
+    {
+      "at": 42,
+      "device": "roaming-scale",
+      "kind": "tareCombined",
+      "body": {
+        "scale": "carry",
+        "boot": 4,
+        "totes": [
+          "r1",
+          "r2"
+        ],
+        "emptyRangeKg": [
+          2.98,
+          3.08
+        ],
+        "at": 42
       }
     },
     {

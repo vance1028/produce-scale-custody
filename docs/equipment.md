@@ -8,4 +8,4 @@
 
 ## 现场设备与资料
 
-秤台使用秤设备各自的 TCP 协议。mass 含 scale、boot、event、loadIds、value 和 unit。旧款只有经过稳重的 value，新款另有 samples。calibrate 含 scale、boot、unit、kind、division、validFrom。bin 含 tote、observedAt、state、deltaKg 和 scale。在 combined 条目中，loadIds 依实际摆放报告，称得的是总体。tare 告知报来的空筐和误差界；物流方需实际收到相应箱，合计报文不代替拆分。claim 是分拣点本地实收/实际拆分/确认退回，不以车辆总运量估加。
+秤台使用秤设备各自的 TCP 协议。mass 含 scale、boot、event、loadIds、value 和 unit。旧款只有经过稳重的 value，新款另有 samples。calibrate 含 scale、boot、unit、kind、division、validFrom。bin 含 tote、observedAt、state、deltaKg 和 scale。在 combined 条目中，loadIds 依实际摆放报告，称得的是总体。tare 告知报来的空筐和误差界；物流方需实际收到相应箱，合计报文不代替拆分。claim 是分拣点本地实收/实际拆分/确认退回，不以车辆总运量估加。 tareCombined 是便携秤在分拣端真正收到两只空筐后的共同皮重范围，没有单筐分度。田头逐筐记录仅在真实筐与皮重有效期确立时用于分筐。
