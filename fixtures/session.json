@@ -1,0 +1,211 @@
+{
+  "devices": [
+    {
+      "id": "field-old",
+      "wire": "line",
+      "boot": 7,
+      "retained": 4,
+      "requests": 1
+    },
+    {
+      "id": "pack-new",
+      "wire": "binary",
+      "boot": 5,
+      "retained": 5,
+      "requests": 2
+    },
+    {
+      "id": "tag-reader",
+      "wire": "line",
+      "boot": 8,
+      "retained": 6,
+      "requests": 3
+    },
+    {
+      "id": "roaming-scale",
+      "wire": "binary",
+      "boot": 7,
+      "retained": 4,
+      "requests": 1
+    },
+    {
+      "id": "receiving-desk",
+      "wire": "line",
+      "boot": 5,
+      "retained": 5,
+      "requests": 2
+    }
+  ],
+  "parameters": {
+    "order": {
+      "wantedKg": 18,
+      "minIndependentKg": 8,
+      "deadline": 56
+    },
+    "totes": {
+      "r1": {
+        "tareKg": [
+          1.35,
+          1.65
+        ]
+      },
+      "r2": {
+        "tareKg": [
+          1.1,
+          1.8
+        ]
+      }
+    },
+    "shared": {
+      "decisionAt": 10,
+      "packNeededBy": 46,
+      "outboundMoveMs": 22,
+      "fieldSingleWeighMs": 18,
+      "receivingWholeMs": 10
+    },
+    "scales": {
+      "field": "jin",
+      "pack": "kg"
+    },
+    "observations": {
+      "twoTotesGrossKg": 22,
+      "receivingGrossKg": 21.8,
+      "fieldSplitGrossKg": [
+        12.1,
+        9.9
+      ],
+      "singleTareFieldKg": [
+        1.45,
+        1.55
+      ]
+    }
+  },
+  "events": [
+    {
+      "at": 0,
+      "device": "field-old",
+      "kind": "calibrate",
+      "body": {
+        "scale": "field",
+        "boot": 7,
+        "unit": "jin",
+        "kind": "stable",
+        "division": 0.1,
+        "validFrom": 0
+      }
+    },
+    {
+      "at": 3,
+      "device": "tag-reader",
+      "kind": "bin",
+      "body": {
+        "tote": "r1",
+        "observedAt": 3,
+        "state": "muddy",
+        "deltaKg": [
+          0.05,
+          0.23
+        ]
+      }
+    },
+    {
+      "at": 7,
+      "device": "tag-reader",
+      "kind": "bin",
+      "body": {
+        "tote": "r2",
+        "observedAt": 7,
+        "state": "wet",
+        "deltaKg": [
+          0.12,
+          0.47
+        ]
+      }
+    },
+    {
+      "at": 10,
+      "device": "field-old",
+      "kind": "mass",
+      "body": {
+        "scale": "field",
+        "boot": 7,
+        "event": "sum1",
+        "loadIds": [
+          "r1",
+          "r2"
+        ],
+        "value": 44,
+        "unit": "jin"
+      }
+    },
+    {
+      "at": 25,
+      "device": "field-old",
+      "kind": "calibrate",
+      "body": {
+        "scale": "field",
+        "boot": 8,
+        "unit": "division",
+        "kind": "default",
+        "division": 1,
+        "validFrom": 25
+      }
+    },
+    {
+      "at": 30,
+      "device": "roaming-scale",
+      "kind": "tare",
+      "body": {
+        "scale": "carry",
+        "boot": 4,
+        "totes": [
+          "r1",
+          "r2"
+        ],
+        "at": 30,
+        "emptyRangeKg": [
+          [
+            1.44,
+            1.46
+          ],
+          [
+            1.54,
+            1.56
+          ]
+        ]
+      }
+    },
+    {
+      "at": 34,
+      "device": "pack-new",
+      "kind": "mass",
+      "body": {
+        "scale": "pack",
+        "boot": 5,
+        "event": "sum2",
+        "loadIds": [
+          "r1",
+          "r2"
+        ],
+        "value": 21.8,
+        "unit": "kg",
+        "samples": [
+          21.77,
+          21.81,
+          21.8
+        ]
+      }
+    },
+    {
+      "at": 48,
+      "device": "receiving-desk",
+      "kind": "claim",
+      "body": {
+        "id": "older-3",
+        "tote": "r1",
+        "phase": "arrived",
+        "at": 48
+      }
+    }
+  ]
+}
