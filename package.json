@@ -7,6 +7,10 @@
   },
   "scripts": {
     "test": "node --test",
-    "equipment": "node tools/equipment.mjs"
-  }
+    "equipment": "node tools/equipment.mjs",
+    "scenario": "node tools/scenario.mjs",
+    "start": "node src/cli.mjs",
+    "serve:demo": "node src/cli.mjs --with-equipment --seed --replay --no-journal --port 8080"
+  },
+  "type": "module"
 }

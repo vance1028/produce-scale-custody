@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地瓜收货与交割 · 净重区间复核台</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb; --page: #f9f9f7;
+    --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,.10);
+    --s-field: #2a78d6; --s-recv: #eb6834; --s-tote: #1baf7a; --s-settled: #008300;
+    --good: #0ca30c; --good-text: #006300; --warn: #b8860b; --critical: #d03b3b;
+    --bar-label: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-1: #1a1a19; --page: #0d0d0d;
+      --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,.10);
+      --s-field: #3987e5; --s-recv: #d95926; --s-tote: #199e70; --s-settled: #2fbf5f;
+      --good: #0ca30c; --good-text: #4cc94c; --warn: #fab219; --critical: #e66767;
+      --bar-label: #ffffff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px; line-height: 1.55; }
+  header { padding: 18px 24px 10px; border-bottom: 1px solid var(--grid); background: var(--surface-1); }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  .sub { color: var(--ink-2); font-size: 13px; }
+  main { padding: 20px 24px 60px; max-width: 1180px; margin: 0 auto; }
+  .card { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 12px;
+    padding: 18px 20px; margin: 16px 0; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .badge { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--ring);
+    color: var(--ink-2); background: var(--page); white-space: nowrap; }
+  .badge.open { color: var(--s-field); border-color: var(--s-field); }
+  .badge.closed { color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 14px 0 6px; }
+  .tile { border: 1px solid var(--ring); border-radius: 10px; padding: 10px 12px; background: var(--page); }
+  .tile .k { color: var(--ink-2); font-size: 12px; }
+  .tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .v small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  .ok { color: var(--good-text); } .bad { color: var(--critical); } .warn { color: var(--warn); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0 4px; font-size: 12.5px; color: var(--ink-2); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .chart { margin-top: 8px; }
+  .axis-head, .row { display: grid; grid-template-columns: 210px 1fr; gap: 12px; align-items: center; }
+  .axis-head { color: var(--muted); font-size: 11.5px; margin-bottom: 2px; }
+  .axis-track { position: relative; height: 20px; }
+  .axis-tick { position: absolute; transform: translateX(-50%); top: 2px; font-variant-numeric: tabular-nums; }
+  .axis-tick::before { content: ""; position: absolute; left: 50%; top: -4px; width: 1px; height: 4px; background: var(--axis); }
+  .row { min-height: 34px; }
+  .row-label { font-size: 12.5px; color: var(--ink); text-align: right; padding-right: 2px; }
+  .row-label .route { display: block; color: var(--muted); font-size: 11px; }
+  .track { position: relative; height: 26px; border-bottom: 1px solid var(--grid); }
+  .gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+  .threshold { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px dashed var(--ink); opacity: .55; z-index: 3; }
+  .bar { position: absolute; top: 5px; height: 16px; border-radius: 4px; min-width: 3px; z-index: 2;
+    cursor: default; transition: filter .12s; }
+  .bar:hover { filter: brightness(1.08); outline: 2px solid var(--surface-1); box-shadow: 0 0 0 1px var(--ring); }
+  .bar .lbl { position: absolute; top: 0; font-size: 11.5px; font-weight: 600; line-height: 16px;
+    white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); z-index: 4; }
+  .bar .lbl.out-right { left: calc(100% + 6px); }
+  .bar .lbl.out-left { right: calc(100% + 6px); text-align: right; }
+  .bar.inside .lbl { color: var(--bar-label); left: 6px; }
+  .bar.settled { box-shadow: inset 0 0 0 2px var(--s-settled); }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; font-size: 12.8px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; background: var(--page); position: sticky; top: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .status { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px;
+    border: 1px solid var(--ring); white-space: nowrap; }
+  .status.good { color: var(--good-text); border-color: var(--good); }
+  .status.warn { color: var(--warn); border-color: var(--warn); }
+  .status.critical { color: var(--critical); border-color: var(--critical); }
+  .status.muted { color: var(--ink-2); }
+  .findings li { margin: 4px 0; }
+  .findings .code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--muted); margin-right: 6px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  input[type=text] { padding: 7px 10px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface-1); color: var(--ink); font-size: 13px; }
+  button { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--s-field); background: var(--s-field); color: #fff;
+    font-size: 13px; cursor: pointer; }
+  button.secondary { background: var(--surface-1); color: var(--ink); border-color: var(--axis); }
+  #tooltip { position: fixed; pointer-events: none; z-index: 50; max-width: 320px; background: var(--ink); color: var(--surface-1);
+    padding: 8px 10px; border-radius: 8px; font-size: 12px; opacity: 0; transition: opacity .08s; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .muted-text { color: var(--muted); }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
+  .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+  .review-batch { border-top: 1px solid var(--grid); padding-top: 10px; margin-top: 10px; }
+  a { color: var(--s-field); }
+</style>
+</head>
+<body>
+<header>
+  <h1>合作社直播收货 · 净重还原与交割复核台</h1>
+  <div class="sub">田头秤台 / 周转筐识读器 / 便携秤 / 分拣手持终端的统一对账视图。区间单位 kg；仓库登记筐重不参与抵扣，组合误差不平均到已交割筐。</div>
+</header>
+<main>
+  <section class="card">
+    <div class="toolbar">
+      <strong>买方复查：</strong>
+      <input id="customerId" type="text" value="buyer-a" aria-label="客户编号">
+      <button id="loadReview">查询客户真正收到的范围</button>
+      <button class="secondary" id="refresh">刷新批次</button>
+      <span id="health" class="badge">连接中…</span>
+    </div>
+    <div id="review"></div>
+  </section>
+  <section id="batches"></section>
+  <section class="card">
+    <h2>接口与说明</h2>
+    <div class="sub">服务 API 前缀 <span class="mono">/api</span>：<span class="mono">GET /api/batches</span>、
+      <span class="mono">GET /api/batches/:id</span>（对账报告）、<span class="mono">GET /api/batches/:id/archive</span>（当时秤/筐/扣量依据归档）、
+      <span class="mono">GET /api/customers/:id/review</span>。设备接入由 <span class="mono">src/devices/equipment-client.mjs</span> 完成。</div>
+  </section>
+</main>
+<div id="tooltip"></div>
+
+<script>
+const COLORS = { field: '#2a78d6', receiving: '#eb6834', tote: '#1baf7a', settled: '#008300' };
+const tooltip = document.getElementById('tooltip');
+
+function fmtRange(r) { if (!r) return '—'; return `${r.lo.toFixed(3)}–${r.hi.toFixed(3)}`; }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function getJson(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${path} -> HTTP ${res.status}`);
+  return res.json();
+}
+
+function showTip(evt, html) {
+  tooltip.innerHTML = html; tooltip.style.opacity = '1';
+  tooltip.style.left = Math.min(evt.clientX + 14, innerWidth - 340) + 'px';
+  tooltip.style.top = (evt.clientY + 14) + 'px';
+}
+function hideTip() { tooltip.style.opacity = '0'; }
+
+function renderRangeChart(rep) {
+  const order = rep.batch.order || {};
+  const wanted = order.wantedKg ?? null;
+  const rows = [];
+  const pushRow = (key, label, route, range, color, opts = {}) => {
+    if (!range) return;
+    rows.push({ key, label, route, range, color, ...opts });
+  };
+  pushRow('field', '田头逐筐拆称 · 合计', rep.routes.fieldSeparate?.label, rep.routes.fieldSeparate?.totalNet, COLORS.field);
+  pushRow('recv', '分拣共称 · 合计', rep.routes.receivingCombined?.label, rep.routes.receivingCombined?.totalNet, COLORS.receiving);
+  for (const [id, t] of Object.entries(rep.totes)) {
+    if (t.net?.interval) {
+      pushRow('tote-' + id, `筐 ${id}`, t.net.routeLabel, t.net.interval, t.settlement ? COLORS.settled : COLORS.tote,
+        { settled: !!t.settlement, toteId: id });
+    }
+  }
+  if (rows.length === 0) return '<div class="empty">尚无可证净重区间（等待秤端实际读数与皮重）</div>';
+  let lo = Math.min(...rows.map(r => r.range.lo), wanted ?? Infinity);
+  let hi = Math.max(...rows.map(r => r.range.hi), wanted ?? -Infinity);
+  const pad = Math.max(0.5, (hi - lo) * 0.12);
+  lo = Math.floor((lo - pad) * 2) / 2; hi = Math.ceil((hi + pad) * 2) / 2;
+  const X = v => ((v - lo) / (hi - lo)) * 100;
+  const ticks = [];
+  const step = hi - lo > 12 ? 2 : 1;
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
+
+  const grid = ticks.map(v => `<div class="gridline" style="left:${X(v)}%"></div>`).join('');
+  const tickHtml = ticks.map(v => `<div class="axis-tick" style="left:${X(v)}%">${v}</div>`).join('');
+  const thresholdLine = wanted != null ? `<div class="threshold" style="left:${X(wanted)}%" title="承诺量 ${wanted} kg"></div>` : '';
+  const rowHtml = rows.map(r => {
+    const left = X(r.range.lo), width = Math.max(X(r.range.hi) - X(r.range.lo), 0.8);
+    const inside = width > 16;
+    const label = inside
+      ? `<span class="lbl">${fmtRange(r.range)}</span>`
+      : (X(r.range.hi) > 80
+        ? `<span class="lbl out-left">${fmtRange(r.range)}</span>`
+        : `<span class="lbl out-right">${fmtRange(r.range)}</span>`);
+    const tip = `<b>${esc(r.label)}</b><br/>区间：${fmtRange(r.range)} kg${r.route ? '<br/>依据：' + esc(r.route) : ''}${r.settled ? '<br/>✅ 已交割（区间冻结）' : ''}`;
+    return `<div class="row">
+      <div class="row-label">${esc(r.label)}<span class="route">${esc(r.route ?? '')}</span></div>
+      <div class="track">${grid}${thresholdLine}
+        <div class="bar ${inside ? 'inside' : ''} ${r.settled ? 'settled' : ''}"
+             style="left:${left}%;width:${width}%;background:${r.color}"
+             data-tip="${esc(tip).replace(/"/g, '&quot;')}">${label}</div>
+      </div></div>`;
+  }).join('');
+  const thresholdLegend = wanted != null
+    ? `<span class="chip"><span style="display:inline-block;width:14px;border-left:2px dashed var(--ink);height:12px"></span>交付承诺 ${wanted} kg</span>`
+    : '';
+  return `<div class="legend">
+      <span class="chip"><span class="swatch" style="background:${COLORS.field}"></span>田头分筐法</span>
+      <span class="chip"><span class="swatch" style="background:${COLORS.receiving}"></span>分拣共称法</span>
+      <span class="chip"><span class="swatch" style="background:${COLORS.tote}"></span>单筐可证净重</span>
+      <span class="chip"><span class="swatch" style="background:${COLORS.settled}"></span>已交割冻结</span>
+      ${thresholdLegend}
+    </div>
+    <div class="chart" id="chart">
+      <div class="axis-head"><div></div><div class="axis-track">${tickHtml}</div></div>
+      ${rowHtml}
+    </div>`;
+}
+
+function statusChip(state, text) {
+  return `<span class="status ${state}">${state === 'good' ? '✓' : state === 'critical' ? '✕' : state === 'warn' ? '⚠' : '•'} ${esc(text)}</span>`;
+}
+
+function renderToteTable(rep) {
+  const rows = Object.entries(rep.totes).map(([id, t]) => {
+    let net = '<span class="muted-text">不可唯一归因</span>';
+    if (t.net?.interval) net = `<span class="mono">${fmtRange(t.net.interval)} kg</span><br><span class="muted-text">${esc(t.net.routeLabel ?? '')}</span>`;
+    const phys = [t.physical.arrivedAt != null && `到 t=${t.physical.arrivedAt}`]
+      .concat(t.physical.receivedAt != null && `收 t=${t.physical.receivedAt}`)
+      .concat(t.physical.splitAt != null && `拆 t=${t.physical.splitAt}`)
+      .concat(t.physical.returnedAt != null && `退 t=${t.physical.returnedAt}`)
+      .filter(Boolean).join(' · ') || '<span class="muted-text">无终端实物记录</span>';
+    const tray = t.physical.trayRemovedAt != null
+      ? `底托移走 t=${t.physical.trayRemovedAt} / 扫码解除 t=${t.physical.scanReleaseAt ?? '—'}${t.physical.timelineSeparation?.distinct ? '（不同时刻）' : ''}`
+      : '无底托事件';
+    let state = '<span class="status muted">待称重</span>';
+    if (t.settlement) state = statusChip('good', `已交割 ${fmtRange(t.settlement.range)}`);
+    else if (t.promise) state = statusChip('warn', `已承诺 ${t.promise.customerId}`);
+    else if (t.net?.interval) state = statusChip('good', '可交割');
+    else state = statusChip('critical', '证据不足');
+    const basis = t.tareEvidence.filter(e => e.interval).map(e =>
+      `${e.source}: ${fmtRange(e.interval)}`).slice(0, 3).join('<br>') || '—';
+    return `<tr>
+      <td><b>${esc(id)}</b>${t.registeredTare ? `<br><span class="muted-text mono">登记筐重 ${fmtRange(t.registeredTare)}（不抵扣）</span>` : ''}</td>
+      <td>${net}</td>
+      <td>${state}</td>
+      <td>${phys}<br><span class="muted-text">${esc(tray)}</span></td>
+      <td class="mono" style="font-size:11px">${basis}</td>
+    </tr>`;
+  }).join('');
+  return `<table><thead><tr><th>实体筐</th><th>净重区间 / 路线</th><th>状态</th><th>实物时刻</th><th>皮重依据</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderFindings(rep) {
+  if (!rep.findings?.length) return '<div class="empty">无复核事项</div>';
+  return `<ul class="findings">${rep.findings.map(f => `<li><span class="code">${esc(f.code)}</span>${statusChip(f.severity === 'error' ? 'critical' : f.severity === 'warning' ? 'warn' : 'muted', f.severity)} ${esc(f.message)}</li>`).join('')}</ul>`;
+}
+
+function commitmentTiles(rep) {
+  const c = rep.commitment; const o = rep.batch.order || {};
+  const tiles = [];
+  tiles.push(`<div class="tile"><div class="k">交付承诺</div><div class="v">${o.wantedKg ?? '—'} <small>kg（不少于）</small></div></div>`);
+  const f = c.target?.field, r = c.target?.receiving, rs = c.target?.settled;
+  const tile = (label, ev, text) => `<div class="tile"><div class="k">${label}</div><div class="v ${ev ? (ev.metAtBound ? 'ok' : 'bad') : ''}">${text}</div></div>`;
+  tiles.push(tile('田头法下界核对', f, f ? `${f.range.lo.toFixed(2)} <small>kg 下界${f.metAtBound ? ' · 足额' : ' · 不足'}</small>` : '—'));
+  tiles.push(tile('共称法保守下界', r, r ? `${r.range.lo.toFixed(2)} <small>kg${r.metAtBound ? ' · 足额' : ` · 差 ${r.shortfallAtBound.toFixed(2)}`}</small>` : '—'));
+  tiles.push(tile('已交割合计', rs, rs ? `${rs.range.lo.toFixed(2)}–${rs.range.hi.toFixed(2)} <small>kg</small>` : '尚未交割'));
+  tiles.push(`<div class="tile"><div class="k">可独立交割筐（≥${o.minIndependentKg ?? '—'}kg）</div><div class="v">${c.independentTotes.length}<small> / ${Object.keys(rep.totes).length} 筐</small></div></div>`);
+  return `<div class="tiles">${tiles.join('')}</div>`;
+}
+
+async function renderBatchCard(id) {
+  const rep = await getJson(`/api/batches/${encodeURIComponent(id)}`);
+  const statusClass = rep.batch.status === 'open' ? 'open' : 'closed';
+  return `<section class="card" data-batch="${esc(id)}">
+    <h2>批次 ${esc(rep.batch.id)}
+      <span class="badge ${statusClass}">${rep.batch.status === 'open' ? '称重/收货中' : '已关闭'}</span>
+      ${rep.batch.customerId ? `<span class="badge">客户 ${esc(rep.batch.customerId)}</span>` : ''}
+      ${rep.planner ? `<span class="badge">建议方案：${esc(rep.planner.recommendation.planId === 'field-first' ? '田头先拆称' : rep.planner.recommendation.planId === 'receiving-first' ? '分拣先共称' : '人工决策')}</span>` : ''}
+    </h2>
+    <div class="sub">开批 t=${rep.batch.at ?? '—'}${rep.batch.note ? ' · ' + esc(rep.batch.note) : ''}</div>
+    ${commitmentTiles(rep)}
+    ${renderRangeChart(rep)}
+    <details open><summary>分筐明细与皮重依据（表格视图）</summary>${renderToteTable(rep)}</details>
+    <details><summary>复核事项 / 差异与缺口（${rep.findings?.length ?? 0}）</summary>${renderFindings(rep)}</details>
+    <details><summary>调度评估：一台便携秤、截单前一趟搬运</summary>
+      <table><thead><tr><th>方案</th><th>关键时点</th><th>截单前可交割部分</th><th>代价</th></tr></thead><tbody>
+      ${(rep.planner?.plans ?? []).map(p => `<tr><td><b>${esc(p.title)}</b></td>
+        <td class="mono">${p.milestones.map(m => `t=${m.at} ${esc(m.label)}`).join('<br>')}</td>
+        <td>${(p.settleableParts ?? []).map(esc).join('<br>') || '—'}${p.pendingReview ? '<br><span class="warn">' + p.pendingReview.map(esc).join('<br>') + '</span>' : ''}</td>
+        <td>${esc(p.tradeoff)}</td></tr>`).join('')}
+      </tbody></table>
+    </details>
+  </section>`;
+}
+
+async function loadBatches() {
+  const box = document.getElementById('batches');
+  try {
+    const list = await getJson('/api/batches');
+    if (!list.batches.length) { box.innerHTML = '<section class="card"><div class="empty">还没有批次。运行 <span class="mono">npm run scenario</span> 或调用 POST /api/batches 开批。</div></section>'; return; }
+    box.innerHTML = await Promise.all(list.batches.map(b => renderBatchCard(b.id))).then(cards => cards.join(''));
+    bindTooltips();
+  } catch (err) {
+    box.innerHTML = `<section class="card"><div class="empty">加载批次失败：${esc(err.message)}</div></section>`;
+  }
+}
+
+async function loadReview() {
+  const id = document.getElementById('customerId').value.trim();
+  const box = document.getElementById('review');
+  if (!id) return;
+  try {
+    const rv = await getJson(`/api/customers/${encodeURIComponent(id)}/review`);
+    const batches = rv.batches.map(b => `
+      <div class="review-batch">
+        <b>批次 ${esc(b.batchId)}</b> <span class="badge">${esc(b.status)}</span>
+        ${b.totalSettledRange ? '' : ''}
+        <table><thead><tr><th>我收到的筐</th><th>交割区间</th><th>路线</th><th>时点</th></tr></thead><tbody>
+        ${b.myToteDeliveries.map(d => `<tr><td>${esc(d.toteId)}</td><td class="num mono">${esc(d.range)}</td><td>${esc(d.route)}</td><td>t=${d.at ?? '—'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted-text">该客户暂无已交割筐（可先签合计范围）</td></tr>'}
+        </tbody></table>
+        <div class="sub" style="margin-top:6px">两种用秤方式显示：田头法 <b class="mono">${esc(b.methods.fieldSeparate ?? '—')}</b> ｜ 共称法 <b class="mono">${esc(b.methods.receivingCombined ?? '—')}</b>
+          ｜ 差异 <b class="mono">${esc(b.methods.difference ?? '—')}</b>${b.methods.disjoint ? ' <span class="status warn">区间不重叠，待复核</span>' : ''}</div>
+        ${b.findings.length ? `<ul class="findings">${b.findings.map(f => `<li><span class="code">${esc(f.code)}</span>${esc(f.message)}</li>`).join('')}</ul>` : ''}
+      </div>`).join('');
+    box.innerHTML = `<div class="tile" style="margin:10px 0"><div class="k">客户 ${esc(rv.customer.name)} 的承诺 ${rv.customer.commitmentKg ?? '—'} kg · 已交割合计</div>
+      <div class="v ${rv.commitmentMetAtBound ? 'ok' : 'warn'}">${rv.totalSettledRange ? esc(rv.totalSettledRange.text) : '暂无交割'}
+      ${rv.commitmentMetAtBound === true ? '<small> · 下界已满足承诺</small>' : rv.commitmentMetAtBound === false ? '<small> · 下界尚未满足</small>' : ''}</div></div>${batches || '<div class="empty">该客户没有关联批次</div>'}`;
+  } catch (err) {
+    box.innerHTML = `<div class="empty bad">复查失败：${esc(err.message)}</div>`;
+  }
+}
+
+function bindTooltips() {
+  document.querySelectorAll('.bar[data-tip]').forEach(bar => {
+    bar.addEventListener('mouseenter', e => showTip(e, bar.dataset.tip));
+    bar.addEventListener('mousemove', e => { tooltip.style.left = Math.min(e.clientX + 14, innerWidth - 340) + 'px'; tooltip.style.top = (e.clientY + 14) + 'px'; });
+    bar.addEventListener('mouseleave', hideTip);
+  });
+}
+
+document.getElementById('loadReview').addEventListener('click', loadReview);
+document.getElementById('customerId').addEventListener('keydown', e => { if (e.key === 'Enter') loadReview(); });
+document.getElementById('refresh').addEventListener('click', () => { loadBatches(); loadReview(); });
+fetch('/api/health').then(r => r.json()).then(h => {
+  const el = document.getElementById('health');
+  el.textContent = h.ok ? `服务在线 · seq ${h.seq}` : '异常';
+  el.className = 'badge open';
+}).catch(() => { document.getElementById('health').textContent = '服务不可达'; });
+loadBatches();
+loadReview();
+</script>
+</body>
+</html>
